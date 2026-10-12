@@ -1,0 +1,6 @@
+moodle_sync.config.json
+.moodle_token
+.moodle_sync_state.json
+.moodle_download.tmp*
+__pycache__/
+.DS_Store

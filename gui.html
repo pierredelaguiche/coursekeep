@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moodle Tool</title>
+<style>
+  :root {
+    --bg: #f6f5f1; --panel: #ffffff; --ink: #1d1d1b; --muted: #6b6a64; --line: #e3e1d9;
+    --accent: #1f5fd1; --accent-ink: #ffffff; --new: #1f5fd1; --new-bg: #e6eefc;
+    --upd: #a15c00; --upd-bg: #fdf0d9; --ok: #2f7a4d; --ok-bg: #e4f3ea;
+    --local: #5a4a8a; --local-bg: #ece8f6; --ign: #8a8a84; --miss: #b3261e; --miss-bg: #fbe7e5;
+    --hover: #f0eee7; --shadow: 0 1px 2px rgba(0,0,0,.06), 0 6px 20px rgba(0,0,0,.06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #151514; --panel: #1e1e1c; --ink: #ecebe6; --muted: #9a998f; --line: #31312d;
+      --accent: #6c9bff; --accent-ink: #0d1424; --new: #8db0ff; --new-bg: #1c2740;
+      --upd: #f0b45a; --upd-bg: #3a2c14; --ok: #7cc79a; --ok-bg: #17291f;
+      --local: #b9a8f0; --local-bg: #28223f; --ign: #77766f; --miss: #ff8a80; --miss-bg: #3a1b19;
+      --hover: #262623; --shadow: 0 1px 2px rgba(0,0,0,.4), 0 6px 20px rgba(0,0,0,.4);
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #151514; --panel: #1e1e1c; --ink: #ecebe6; --muted: #9a998f; --line: #31312d;
+    --accent: #6c9bff; --accent-ink: #0d1424; --new: #8db0ff; --new-bg: #1c2740;
+    --upd: #f0b45a; --upd-bg: #3a2c14; --ok: #7cc79a; --ok-bg: #17291f;
+    --local: #b9a8f0; --local-bg: #28223f; --ign: #77766f; --miss: #ff8a80; --miss-bg: #3a1b19;
+    --hover: #262623; --shadow: 0 1px 2px rgba(0,0,0,.4), 0 6px 20px rgba(0,0,0,.4);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  header { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line);
+    padding: 14px 16px 10px; }
+  .top { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  h1 { font-size: 17px; margin: 0; font-weight: 650; letter-spacing: -.01em; }
+  .sub { color: var(--muted); font-size: 12.5px; }
+  .spacer { flex: 1; }
+  .filters { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+  button { font: inherit; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 7px;
+    padding: 4px 10px; cursor: pointer; }
+  button:hover { background: var(--hover); }
+  button:disabled { opacity: .45; cursor: default; }
+  button.primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; font-weight: 600; padding: 7px 14px; }
+  button.primary:hover { filter: brightness(1.08); }
+  button.danger { color: var(--miss); }
+  .chip { border-radius: 999px; padding: 3px 11px; font-size: 13px; }
+  .chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .chip .n { opacity: .7; margin-left: 5px; font-variant-numeric: tabular-nums; }
+  main { padding: 10px 16px 150px; max-width: 1100px; margin: 0 auto; }
+  .banner { margin: 10px 0; padding: 9px 12px; border-radius: 8px; background: var(--miss-bg); color: var(--miss); }
+  ul.tree, ul.tree ul { list-style: none; margin: 0; padding: 0; }
+  ul.tree ul { margin-left: 18px; border-left: 1px solid var(--line); }
+  .row { display: flex; align-items: center; gap: 8px; padding: 3px 8px; border-radius: 6px; min-height: 30px; }
+  .row:hover { background: var(--hover); }
+  .caret { width: 16px; text-align: center; color: var(--muted); cursor: pointer; user-select: none; flex: none; }
+  .row input[type=checkbox] { margin: 0; flex: none; width: 15px; height: 15px; accent-color: var(--accent); }
+  .box-slot { width: 15px; flex: none; }
+  .ico { flex: none; width: 16px; height: 16px; color: var(--muted); }
+  .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .dir > .row .name { font-weight: 600; cursor: pointer; }
+  .badge { flex: none; font-size: 11.5px; padding: 1px 8px; border-radius: 999px; font-weight: 600; white-space: nowrap; }
+  .b-new { background: var(--new-bg); color: var(--new); }
+  .b-update { background: var(--upd-bg); color: var(--upd); }
+  .b-downloaded, .b-adopted { background: var(--ok-bg); color: var(--ok); }
+  .b-local { background: var(--local-bg); color: var(--local); }
+  .b-ignored { background: transparent; color: var(--ign); border: 1px solid var(--line); }
+  .b-missing { background: var(--miss-bg); color: var(--miss); }
+  .b-archived, .b-generated { background: transparent; color: var(--muted); border: 1px solid var(--line); }
+  .st-ignored .name { color: var(--ign); text-decoration: line-through; }
+  .st-archived .name, .st-generated .name { color: var(--muted); }
+  .st-missing .name { color: var(--miss); }
+  .virtual > .row .name { font-style: italic; }
+  .meta { color: var(--muted); font-size: 12.5px; white-space: nowrap; flex: none; margin-left: auto; padding-left: 12px;
+    font-variant-numeric: tabular-nums; }
+  .acts { display: flex; gap: 4px; flex: none; opacity: 0; transition: opacity .12s; }
+  .row:hover .acts, .row:focus-within .acts { opacity: 1; }
+  @media (hover: none) { .acts { opacity: 1; } }
+  .acts button { font-size: 12px; padding: 2px 8px; }
+  .counts { display: inline-flex; gap: 5px; margin-left: 4px; }
+  .counts span { font-size: 11px; padding: 0 6px; border-radius: 999px; font-weight: 600; }
+  .empty { color: var(--muted); padding: 30px 8px; text-align: center; }
+  footer { position: fixed; left: 0; right: 0; bottom: 0; background: var(--panel); border-top: 1px solid var(--line);
+    box-shadow: var(--shadow); z-index: 6; }
+  .bar { display: flex; align-items: center; gap: 10px; padding: 10px 16px; max-width: 1100px; margin: 0 auto; flex-wrap: wrap; }
+  #log { display: none; max-height: 190px; overflow: auto; margin: 0; padding: 8px 16px; border-bottom: 1px solid var(--line);
+    font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; color: var(--muted); }
+  #log.on { display: block; }
+  #log .err { color: var(--miss); }
+  dialog { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--ink); padding: 20px 22px;
+    max-width: 480px; box-shadow: var(--shadow); }
+  dialog::backdrop { background: rgba(0,0,0,.4); }
+  dialog h2 { margin: 0 0 6px; font-size: 16px; }
+  dialog p { margin: 6px 0; color: var(--muted); overflow-wrap: anywhere; }
+  dialog .path { color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px;
+    font: 12.5px ui-monospace, Menlo, monospace; }
+  dialog .btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+  #toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: 84px; background: var(--ink); color: var(--bg);
+    padding: 8px 14px; border-radius: 8px; z-index: 20; display: none; max-width: 80vw; }
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1>Moodle Tool</h1>
+    <span class="sub" id="sub">loading…</span>
+    <span class="spacer"></span>
+    <button id="expandAll">Expand all</button>
+    <button id="collapseAll">Collapse all</button>
+    <button id="reload" title="Re-read the folders on this computer (does not contact Moodle)">Reload desktop</button>
+    <button id="refresh" title="Ask Moodle what is new">Check Moodle</button>
+    <button id="quit" class="danger" title="Stop the tool">Quit</button>
+  </div>
+  <div class="filters" id="filters" role="group" aria-label="Filter"></div>
+</header>
+<main>
+  <div id="banner"></div>
+  <ul class="tree" id="tree"></ul>
+</main>
+<footer>
+  <pre id="log"></pre>
+  <div class="bar">
+    <span id="selInfo" class="sub">Nothing selected</span>
+    <span class="spacer"></span>
+    <button id="selectNew">Select all new</button>
+    <button id="clearSel">Clear</button>
+    <button id="ignoreSel" disabled title="Hide the selected new files from future runs; they stay listed under Ignored">Ignore selected</button>
+    <button class="primary" id="download" disabled title="Download the selected files, then re-check Moodle and reload the folders">Download selected</button>
+  </div>
+</footer>
+<dialog id="dlg">
+  <h2 id="dlgTitle"></h2>
+  <p id="dlgText"></p>
+  <p class="path" id="dlgPath"></p>
+  <div class="btns">
+    <button id="dlgCancel" autofocus>Cancel</button>
+    <button id="dlgOk" class="danger">Move to Trash</button>
+  </div>
+</dialog>
+<div id="toast"></div>
+
+<script>
+const TOKEN = new URLSearchParams(location.search).get('t') || '';
+const $ = (s) => document.querySelector(s);
+let DATA = null, FILTER = 'all', JOB_POLL = null, LOGPOS = 0;
+const selected = new Set();
+let open = new Set();
+let firstLoad = true;
+try { open = new Set(JSON.parse(sessionStorage.getItem('open') || '[]')); } catch (e) {}
+
+async function api(path, body) {
+  const opt = { headers: { 'X-Token': TOKEN } };
+  if (body !== undefined) { opt.method = 'POST'; opt.headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(body); }
+  const r = await fetch(path, opt);
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+function toast(msg, ms = 3500) {
+  const t = $('#toast'); t.textContent = msg; t.style.display = 'block';
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.style.display = 'none', ms);
+}
+const fmtSize = (n) => { n = n || 0; const u = ['B','KB','MB','GB']; let i = 0; while (n >= 1024 && i < 3) { n /= 1024; i++; } return (i ? n.toFixed(1) : n) + ' ' + u[i]; };
+const fmtDate = (ts) => ts ? new Date(ts * 1000).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '';
+const LABEL = { new: 'New', update: 'Update', downloaded: 'Downloaded', adopted: 'Matched', local: 'Local only', ignored: 'Ignored',
+                missing: 'Deleted locally', archived: 'Old version', generated: 'Generated' };
+const FILTERS = [['all','All'], ['new','New'], ['local','Local only'], ['ignored','Ignored'], ['missing','Missing']];
+
+function walk(node, fn) { fn(node); if (node.type === 'dir') node.kids.forEach(k => walk(k, fn)); }
+function matches(f) {
+  if (FILTER === 'all') return true;
+  if (FILTER === 'new') return f.status === 'new' || f.status === 'update';
+  return f.status === FILTER;
+}
+function selectable(f) { return f.type === 'file' && (f.status === 'new' || f.status === 'update'); }
+
+// returns a pruned copy for the current filter, with aggregate counts
+function prune(node) {
+  if (node.type === 'file') return matches(node) ? node : null;
+  const kids = node.kids.map(prune).filter(Boolean);
+  const agg = { new: 0, update: 0, local: 0, ignored: 0, missing: 0 };
+  const keys = [];
+  kids.forEach(k => {
+    if (k.type === 'file') { if (agg[k.status] !== undefined) agg[k.status]++; if (selectable(k)) keys.push(k.key); }
+    else { for (const a in agg) agg[a] += k.agg[a]; keys.push(...k.keys); }
+  });
+  if (FILTER !== 'all' && !kids.length && node.rel !== '') return null;
+  return { ...node, kids, agg, keys };
+}
+
+function icon(kind) {
+  const d = kind === 'dir'
+    ? '<path d="M1.5 4.5A1.5 1.5 0 0 1 3 3h3l1.5 1.5H13A1.5 1.5 0 0 1 14.5 6v6A1.5 1.5 0 0 1 13 13.5H3A1.5 1.5 0 0 1 1.5 12z" fill="none" stroke="currentColor" stroke-width="1.2"/>'
+    : '<path d="M4 1.5h5l3 3v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-11a1 1 0 0 1 1-1z M9 1.5v3h3" fill="none" stroke="currentColor" stroke-width="1.2"/>';
+  return `<svg class="ico" viewBox="0 0 16 16" aria-hidden="true">${d}</svg>`;
+}
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+function btn(label, fn, cls) { const b = el('button', cls, label); b.addEventListener('click', (ev) => { ev.stopPropagation(); fn(); }); return b; }
+
+function renderNode(node, parentUl) {
+  const li = el('li', node.type === 'dir' ? 'dir' + (node.virtual ? ' virtual' : '') : 'file st-' + node.status);
+  const row = el('div', 'row');
+  if (node.type === 'dir') {
+    const isOpen = FILTER !== 'all' || open.has(node.rel);
+    const caret = el('span', 'caret', isOpen ? '▾' : '▸');
+    const toggle = () => { open.has(node.rel) ? open.delete(node.rel) : open.add(node.rel); saveOpen(); render(); };
+    caret.addEventListener('click', toggle);
+    row.append(caret);
+    if (node.keys.length) {
+      const cb = el('input'); cb.type = 'checkbox'; cb.title = 'Select every new file in this folder';
+      const n = node.keys.filter(k => selected.has(k)).length;
+      cb.checked = n === node.keys.length; cb.indeterminate = n > 0 && n < node.keys.length;
+      cb.addEventListener('change', () => { node.keys.forEach(k => cb.checked ? selected.add(k) : selected.delete(k)); render(); });
+      row.append(cb);
+    } else row.append(el('span', 'box-slot'));
+    row.insertAdjacentHTML('beforeend', icon('dir'));
+    const nm = el('span', 'name', node.rel === '' ? node.name + '  (all modules)' : node.name); nm.addEventListener('click', toggle);
+    row.append(nm);
+    const c = el('span', 'counts');
+    [['new','b-new','new'], ['update','b-update','updated'], ['local','b-local','local'], ['ignored','b-ignored','ignored'], ['missing','b-missing','missing']].forEach(([k, cls, lab]) => {
+      if (node.agg[k]) { const s = el('span', cls, node.agg[k] + ' ' + lab); c.append(s); }
+    });
+    row.append(c);
+    const acts = el('span', 'acts');
+    if (!node.virtual) {
+      const rb = btn('Read', () => runRead(node), '');
+      rb.title = 'Convert the PDFs in this folder to text (read command)';
+      acts.append(rb);
+    }
+    acts.style.marginLeft = 'auto';
+    row.append(acts); li.append(row);
+    if (isOpen) { const ul = el('ul'); node.kids.forEach(k => renderNode(k, ul)); li.append(ul); }
+  } else {
+    row.append(el('span', 'caret'));
+    if (selectable(node)) {
+      const cb = el('input'); cb.type = 'checkbox'; cb.checked = selected.has(node.key);
+      cb.addEventListener('change', () => { cb.checked ? selected.add(node.key) : selected.delete(node.key); updateBar(); });
+      row.append(cb);
+    } else row.append(el('span', 'box-slot'));
+    row.insertAdjacentHTML('beforeend', icon('file'));
+    const nm = el('span', 'name', node.name);
+    nm.title = [node.moodle && 'Moodle: ' + node.moodle, node.week].filter(Boolean).join(' · ') || node.rel;
+    row.append(nm, el('span', 'badge b-' + node.status, LABEL[node.status] || node.status));
+    let meta = '';
+    if (node.status === 'local') meta = 'created ' + fmtDate(node.ts) + ' · ' + fmtSize(node.size);
+    else if (node.status === 'new' || node.status === 'update') meta = fmtSize(node.size) + (node.week ? ' · ' + node.week : '');
+    else if (node.size) meta = fmtSize(node.size);
+    row.append(el('span', 'meta', meta));
+    const acts = el('span', 'acts');
+    if (node.status === 'new') acts.append(btn('Ignore', () => doIgnore(node)));
+    if (node.status === 'ignored') acts.append(btn('Un-ignore', () => doUnignore(node)));
+    if (node.status === 'missing') acts.append(btn('Download again', () => doRedownload(node)));
+    if (['downloaded', 'adopted', 'update', 'local', 'archived', 'generated'].includes(node.status)) acts.append(btn('Delete', () => confirmDelete(node), 'danger'));
+    row.append(acts); li.append(row);
+  }
+  parentUl.append(li);
+}
+
+function saveOpen() { try { sessionStorage.setItem('open', JSON.stringify([...open])); } catch (e) {} }
+
+function render() {
+  if (!DATA) return;
+  const t = DATA.totals;
+  $('#sub').textContent = DATA.scanned_at ? 'checked Moodle ' + new Date(DATA.scanned_at * 1000).toLocaleTimeString() : 'Moodle not checked';
+  const fl = $('#filters'); fl.textContent = '';
+  FILTERS.forEach(([k, lab]) => {
+    const n = k === 'all' ? '' : (k === 'new' ? t.new + t.update : t[k]);
+    const b = el('button', 'chip'); b.setAttribute('aria-pressed', FILTER === k);
+    b.append(lab); if (n !== '') b.append(Object.assign(el('span', 'n'), { textContent: n }));
+    b.addEventListener('click', () => { FILTER = k; render(); });
+    fl.append(b);
+  });
+  $('#banner').textContent = '';
+  if (DATA.scan_error) { const b = el('div', 'banner', 'Could not reach Moodle: ' + DATA.scan_error + '. Showing the last known state.'); $('#banner').append(b); }
+  const ul = $('#tree'); ul.textContent = '';
+  const root = prune(DATA.root);
+  if (!root || (FILTER !== 'all' && !root.kids.length)) { ul.append(Object.assign(el('li', 'empty'), { textContent: 'Nothing here.' })); }
+  else renderNode(root, ul);
+  updateBar();
+}
+
+function updateBar() {
+  const n = selected.size;
+  $('#selInfo').textContent = n ? n + ' file' + (n > 1 ? 's' : '') + ' selected' : 'Nothing selected';
+  $('#download').disabled = !n; $('#ignoreSel').disabled = !n;
+  $('#download').textContent = n ? 'Download ' + n + ' selected' : 'Download selected';
+}
+
+async function load(initial) {
+  try { DATA = await api('/api/tree'); } catch (e) { toast('Could not load: ' + e.message); return; }
+  // drop selections that no longer exist
+  const live = new Set(); walk(DATA.root, n => { if (selectable(n)) live.add(n.key); });
+  [...selected].forEach(k => { if (!live.has(k)) selected.delete(k); });
+  if (initial && firstLoad && !open.size) {
+    open.add('');
+    walk(DATA.root, n => { if (selectable(n) || n.status === 'local') { const p = n.rel.split('/'); for (let i = 1; i < p.length; i++) open.add(p.slice(0, i).join('/')); } });
+  }
+  firstLoad = false; render();
+}
+
+// ---- jobs ----
+async function watch(jobId) {
+  const log = $('#log'); log.classList.add('on'); log.textContent = ''; LOGPOS = 0;
+  setBusy(true);
+  clearInterval(JOB_POLL);
+  const tick = async () => {
+    let j; try { j = await api('/api/job?since=' + LOGPOS); } catch (e) { return; }
+    j.lines.forEach(l => { const d = el('div', l.startsWith('!') ? 'err' : '', l); log.append(d); });
+    LOGPOS = j.next; log.scrollTop = log.scrollHeight;
+    if (!j.running) { clearInterval(JOB_POLL); setBusy(false); await load(); toast(j.error ? 'Failed: ' + j.error : 'Done'); }
+  };
+  JOB_POLL = setInterval(tick, 600); tick();
+}
+function setBusy(b) { document.querySelectorAll('button').forEach(x => { if (!x.closest('dialog')) x.disabled = b || ((x.id === 'download' || x.id === 'ignoreSel') && !selected.size); }); if (!b) updateBar(); }
+async function startJob(path, body) {
+  try { const r = await api(path, body); watch(r.job); } catch (e) { toast(e.message); }
+}
+
+$('#refresh').addEventListener('click', () => startJob('/api/refresh', {}));
+$('#download').addEventListener('click', () => startJob('/api/download', { keys: [...selected] }).then(() => selected.clear()));
+$('#reload').addEventListener('click', async () => { await load(); toast('Reloaded the folders on this computer.'); });
+$('#ignoreSel').addEventListener('click', async () => {
+  const keys = [...selected];
+  try {
+    const r = await api('/api/ignore', { keys });
+    selected.clear(); await load();
+    const skipped = keys.length - r.ignored;
+    toast('Ignored ' + r.ignored + ' file' + (r.ignored === 1 ? '' : 's') + (skipped ? ' (' + skipped + ' updates were left alone: only new files can be ignored)' : '') + '.', 5000);
+  } catch (e) { toast(e.message); }
+});
+$('#quit').addEventListener('click', async () => {
+  try { await api('/api/quit', {}); } catch (e) { toast(e.message); return; }
+  clearInterval(JOB_POLL);
+  document.body.innerHTML = '<p style="font:16px system-ui;padding:40px">Moodle Tool has stopped. You can close this tab.</p>';
+  try { window.close(); } catch (e) {}
+});
+$('#selectNew').addEventListener('click', () => { walk(DATA.root, n => { if (selectable(n)) selected.add(n.key); }); render(); });
+$('#clearSel').addEventListener('click', () => { selected.clear(); render(); });
+$('#expandAll').addEventListener('click', () => { walk(DATA.root, n => { if (n.type === 'dir') open.add(n.rel); }); saveOpen(); render(); });
+$('#collapseAll').addEventListener('click', () => { open = new Set(['']); saveOpen(); render(); });
+
+function runRead(node) {
+  if (!DATA.read_ready) { toast('The read command needs pymupdf:  python3 -m pip install pymupdf', 7000); }
+  startJob('/api/read', { rel: node.rel });
+}
+async function doIgnore(node) { try { await api('/api/ignore', { keys: [node.key] }); selected.delete(node.key); await load(); toast('Ignored. It stays listed under Ignored.'); } catch (e) { toast(e.message); } }
+function doUnignore(node) { startJob('/api/unignore', { keys: [node.key] }); }
+function doRedownload(node) { startJob('/api/redownload', { key: node.key }); }
+
+// ---- delete with confirmation ----
+const dlg = $('#dlg');
+function confirmDelete(node) {
+  $('#dlgTitle').textContent = 'Move this file to the Trash?';
+  $('#dlgText').textContent = node.status === 'local'
+    ? 'This file exists only on your computer; it did not come from Moodle. You can restore it from the Trash.'
+    : 'You can restore it from the Trash. Moodle will not offer it again unless you choose "Download again".';
+  $('#dlgPath').textContent = node.rel;
+  dlg.returnValue = ''; dlg.showModal();
+  const ok = $('#dlgOk'), cancel = $('#dlgCancel');
+  const done = async (yes) => {
+    ok.onclick = cancel.onclick = null; dlg.close();
+    if (!yes) return;
+    try { const r = await api('/api/delete', { rel: node.rel }); toast('Moved to ' + r.moved_to); await load(); } catch (e) { toast(e.message, 6000); }
+  };
+  ok.onclick = () => done(true); cancel.onclick = () => done(false);
+  dlg.addEventListener('cancel', () => { ok.onclick = cancel.onclick = null; }, { once: true });
+}
+
+load(true);
+</script>
+</body>
+</html>

@@ -50,6 +50,7 @@
   .chip .n { opacity: .7; margin-left: 5px; font-variant-numeric: tabular-nums; }
   main { padding: 10px 16px 150px; max-width: 1100px; margin: 0 auto; }
   .banner { margin: 10px 0; padding: 9px 12px; border-radius: 8px; background: var(--miss-bg); color: var(--miss); }
+  .banner.review { background: var(--panel); color: var(--fg, inherit); border: 1px solid var(--line); }
   ul.tree, ul.tree ul { list-style: none; margin: 0; padding: 0; }
   ul.tree ul { margin-left: 18px; border-left: 1px solid var(--line); }
   .row { display: flex; align-items: center; gap: 8px; padding: 3px 8px; border-radius: 6px; min-height: 30px; }
@@ -250,7 +251,7 @@ function renderNode(node, parentUl) {
     const acts = el('span', 'acts');
     if (node.status === 'new') acts.append(btn('Ignore', () => doIgnore(node)));
     if (node.status === 'ignored') acts.append(btn('Un-ignore', () => doUnignore(node)));
-    if (node.status === 'missing') acts.append(btn('Download again', () => doRedownload(node)));
+    if (node.status === 'missing') { acts.append(btn('Download again', () => doRedownload(node))); acts.append(btn('Close', () => closeMissing([node]))); }
     if (['downloaded', 'adopted', 'update', 'local', 'archived', 'generated'].includes(node.status)) acts.append(btn('Delete', () => confirmDelete(node), 'danger'));
     row.append(acts); li.append(row);
   }
@@ -273,6 +274,10 @@ function render() {
   });
   $('#banner').textContent = '';
   if (DATA.scan_error) { const b = el('div', 'banner', 'Could not reach Moodle: ' + DATA.scan_error + '. Showing the last known state.'); $('#banner').append(b); }
+  if (FILTER === 'missing' && t.missing) {
+    const b = el('div', 'banner review', t.missing + ' file' + (t.missing === 1 ? '' : 's') + ' from Moodle ' + (t.missing === 1 ? 'is' : 'are') + ' no longer on your computer. Download again, or close ' + (t.missing === 1 ? 'it' : 'them') + ' if you deleted ' + (t.missing === 1 ? 'it' : 'them') + ' on purpose. ');
+    b.append(btn('Close all ' + t.missing, () => closeMissing(allMissing()))); $('#banner').append(b);
+  }
   const ul = $('#tree'); ul.textContent = '';
   const root = prune(DATA.root);
   if (!root || (FILTER !== 'all' && !root.kids.length)) { ul.append(Object.assign(el('li', 'empty'), { textContent: 'Nothing here.' })); }
@@ -348,24 +353,35 @@ async function doIgnore(node) { try { await api('/api/ignore', { keys: [node.key
 function doUnignore(node) { startJob('/api/unignore', { keys: [node.key] }); }
 function doRedownload(node) { startJob('/api/redownload', { key: node.key }); }
 
-// ---- delete with confirmation ----
+// ---- confirmation box ----
 const dlg = $('#dlg');
-function confirmDelete(node) {
-  $('#dlgTitle').textContent = 'Move this file to the Trash?';
-  $('#dlgText').textContent = node.status === 'local'
-    ? 'This file exists only on your computer; it did not come from Moodle. You can restore it from the Trash.'
-    : 'You can restore it from the Trash. Moodle will not offer it again unless you choose "Download again".';
-  $('#dlgPath').textContent = node.rel;
-  dlg.returnValue = ''; dlg.showModal();
-  const ok = $('#dlgOk'), cancel = $('#dlgCancel');
-  const done = async (yes) => {
-    ok.onclick = cancel.onclick = null; dlg.close();
-    if (!yes) return;
-    try { const r = await api('/api/delete', { rel: node.rel }); toast('Moved to ' + r.moved_to); await load(); } catch (e) { toast(e.message, 6000); }
-  };
-  ok.onclick = () => done(true); cancel.onclick = () => done(false);
-  dlg.addEventListener('cancel', () => { ok.onclick = cancel.onclick = null; }, { once: true });
+function confirmBox(title, text, path, okLabel) {
+  return new Promise((resolve) => {
+    $('#dlgTitle').textContent = title; $('#dlgText').textContent = text; $('#dlgPath').textContent = path;
+    $('#dlgOk').textContent = okLabel;
+    dlg.returnValue = ''; dlg.showModal();
+    const ok = $('#dlgOk'), cancel = $('#dlgCancel');
+    const done = (yes) => { ok.onclick = cancel.onclick = dlg.oncancel = null; dlg.close(); resolve(yes); };
+    ok.onclick = () => done(true); cancel.onclick = () => done(false); dlg.oncancel = () => done(false);
+  });
 }
+async function confirmDelete(node) {
+  const yes = await confirmBox('Move this file to the Trash?',
+    node.status === 'local'
+      ? 'This file exists only on your computer; it did not come from Moodle. You can restore it from the Trash.'
+      : 'You can restore it from the Trash. Moodle will not offer it again unless you choose "Download again".',
+    node.rel, 'Move to Trash');
+  if (!yes) return;
+  try { const r = await api('/api/delete', { rel: node.rel }); toast('Moved to ' + r.moved_to); await load(); } catch (e) { toast(e.message, 6000); }
+}
+async function closeMissing(nodes) {
+  const yes = await confirmBox(nodes.length === 1 ? 'Close this missing file?' : 'Close ' + nodes.length + ' missing files?',
+    'You deleted ' + (nodes.length === 1 ? 'it' : 'them') + ' yourself. They will stop showing as missing and will not be downloaded again. You can bring them back from the Ignored filter with Un-ignore.',
+    nodes.length === 1 ? nodes[0].rel : nodes.slice(0, 6).map(n => n.rel).join('\n') + (nodes.length > 6 ? '\n… and ' + (nodes.length - 6) + ' more' : ''), 'Close');
+  if (!yes) return;
+  try { const r = await api('/api/close', { keys: nodes.map(n => n.key) }); await load(); toast('Closed ' + r.closed + ' missing file' + (r.closed === 1 ? '' : 's') + '.'); } catch (e) { toast(e.message, 6000); }
+}
+function allMissing() { const out = []; walk(DATA.root, n => { if (n.type === 'file' && n.status === 'missing') out.push(n); }); return out; }
 
 load(true);
 </script>

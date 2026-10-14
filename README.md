@@ -87,6 +87,7 @@ Needs `python3 -m pip install pymupdf`. Use another script by setting `"read_com
 - **Local only** files, with creation date
 - **Read** button on any folder runs `read_command.py` (needs `pip install pymupdf`)
 - **Ignore selected** hides several new files at once; **Reload desktop** re-reads your folders without contacting Moodle; **Check Moodle** asks Moodle; **Download selected** downloads, then re-checks Moodle and reloads; **Quit** stops the tool
+- **Missing** filter: files you deleted yourself. **Download again**, or **Close** (one, or **Close all**) to accept the deletion; closed files move to Ignored and are not downloaded again
 - **Delete** moves a single file to the Trash after a confirmation box (on macOS, Finder may ask for Automation permission the first time)
 
 The state file (`.moodle_sync_state.json`) records every file Moodle lists, with a status (`downloaded`, `pending`, `ignored`).

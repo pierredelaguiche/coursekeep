@@ -255,6 +255,21 @@ class App:
             self.core.save_state(self.state)
         return n
 
+    def close_missing(self, keys):
+        """Accept that you deleted these files yourself: they stop showing as missing and are not offered again
+        (recorded as ignored, so Un-ignore brings them back). Only files that really are gone are closed."""
+        with self.lock:
+            n = 0
+            for k in keys:
+                v = self.state.get(k)
+                if v and v.get("status") not in ("pending", "ignored") and v.get("path") and not Path(v["path"]).exists():
+                    v["status"] = "ignored"
+                    v.pop("update_sig", None)
+                    n += 1
+            if n:
+                self.core.save_state(self.state)
+        return n
+
     def unignore(self, keys):
         with self.lock:
             for k in keys:
@@ -361,6 +376,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(200, {"stopped": True})
                 threading.Thread(target=self.server.shutdown, daemon=True).start()
                 return
+            elif path == "/api/close":
+                return self._send(200, {"closed": a.close_missing(list(body.get("keys", [])))})
             elif path == "/api/unignore":
                 j = a.unignore(list(body.get("keys", [])))
             elif path == "/api/redownload":

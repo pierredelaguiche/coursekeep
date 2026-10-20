@@ -671,6 +671,7 @@ def download_entries(m, entries, state, counts):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--get-token", action="store_true", help="obtain a token via the browser login flow and save it")
+    ap.add_argument("--probe", action="store_true", help="read-only check of what your Moodle token can do; writes moodle_probe_report.json")
     ap.add_argument("--list-courses", action="store_true", help="show enrolled courses and their folder match, then exit")
     ap.add_argument("--dry-run", "--list", action="store_true", help="just print the pending files; change nothing")
     ap.add_argument("--all", action="store_true", help="no picker: download everything pending (for scripts)")
@@ -679,6 +680,12 @@ def main():
     ap.add_argument("--port", type=int, default=0, help="GUI: port to listen on (default: any free port)")
     ap.add_argument("--read", metavar="FOLDER", help="run the read command (PDFs -> text) on a folder (absolute, or relative to dest_root)")
     ap.add_argument("--course", help="only look at courses whose name contains this text")
+    ap.add_argument("--create-notes", metavar="MODULE", help="generate notes with an LLM for one module folder (name, or prefix like LZSCC.323); "
+                    "manual and token-guarded; with --dry-run it only prints the plan")
+    ap.add_argument("--what", default="all", help="--create-notes: lectures, summaries, code, workshops (=summaries+code), guide, all; comma-separated")
+    ap.add_argument("--week", type=int, help="--create-notes: only this week's lectures/workshops")
+    ap.add_argument("--yes", action="store_true", help="--create-notes: skip the confirmation question")
+    ap.add_argument("--force", action="store_true", help="--create-notes: regenerate up-to-date files and replace edited ones (a .bak is kept)")
     args = ap.parse_args()
 
     cfg = load_json(CONFIG_PATH, None)
@@ -699,6 +706,10 @@ def main():
             sys.exit(f"Not a folder: {target}")
         return run_read(target, read_script)
 
+    if args.create_notes:
+        from moodle_tool import notes_cli          # needs no Moodle connection, only your local files and an LLM
+        sys.exit(notes_cli.run(args.create_notes, cfg, root, HERE, what=args.what, week=args.week, yes=args.yes,
+                               force=args.force, dry_run=args.dry_run))
     week_rule = {**DEFAULT_WEEK_RULE, **(cfg.get("week_folders") or {})}
     categories = {**DEFAULT_CATEGORIES, **cfg.get("keywords", {})}
     exclude = {str(c).upper() for c in cfg.get("exclude_course_ids", [])}
@@ -708,6 +719,10 @@ def main():
     print(f"Connected to {info.get('sitename')} as {info.get('fullname')}")
     courses = [c for c in m.call("core_enrol_get_users_courses", userid=info["userid"]) if str(c["id"]) not in exclude]
     folders = [p for p in root.iterdir() if p.is_dir() and not p.name.startswith((".", "_"))]
+
+    if args.probe:
+        import moodle_probe
+        return moodle_probe.run(m, courses)
 
     if args.list_courses:
         for c in sorted(courses, key=lambda c: c["fullname"]):

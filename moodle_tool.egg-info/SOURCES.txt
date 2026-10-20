@@ -1,0 +1,13 @@
+README.md
+pyproject.toml
+moodle_tool/__init__.py
+moodle_tool/extract.py
+moodle_tool/llm.py
+moodle_tool/notes.py
+moodle_tool/notes_cli.py
+moodle_tool/prompts.py
+moodle_tool.egg-info/PKG-INFO
+moodle_tool.egg-info/SOURCES.txt
+moodle_tool.egg-info/dependency_links.txt
+moodle_tool.egg-info/requires.txt
+moodle_tool.egg-info/top_level.txt

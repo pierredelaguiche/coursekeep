@@ -4,3 +4,7 @@ moodle_sync.config.json
 .moodle_download.tmp*
 __pycache__/
 .DS_Store
+moodle_probe_report.json
+.llm_key
+.notes_cache/
+.pytest_cache/

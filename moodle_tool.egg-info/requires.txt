@@ -1,7 +1,0 @@
-
-[pdf]
-pymupdf
-
-[test]
-pytest
-pymupdf

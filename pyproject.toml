@@ -1,13 +1,23 @@
 [project]
 name = "moodle-tool"
 version = "0.2.0"
-description = "Pick which Moodle files to download, and turn course material into notes on request."
+description = "Choose Moodle course files to download and track."
 requires-python = ">=3.9"
 dependencies = []
 
+[project.scripts]
+moodle-tool = "moodle_sync:main"
+
 [project.optional-dependencies]
-pdf = ["pymupdf"]
-test = ["pytest", "pymupdf"]
+test = ["pytest"]
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+py-modules = ["moodle_sync", "moodle_probe"]
+packages = ["moodle_tool"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

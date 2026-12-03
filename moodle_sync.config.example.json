@@ -3,7 +3,5 @@
   "dest_root": "",
   "exclude_course_ids": [],
   "keywords": {},
-  "week_folders": {"threshold": 3, "categories": ["Workshops", "Lectures"]},
-  "llm": {"provider": "claude", "model": "claude-sonnet-5-5", "key_file": ".llm_key"},
-  "notes": {"confirm_tokens": 30000}
+  "week_folders": {"threshold": 3, "categories": ["Workshops", "Lectures"]}
 }

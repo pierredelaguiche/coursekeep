@@ -1,4 +1,4 @@
-"""Regression tests for section 2 of the development plan (behaviour that must be preserved), run against moodle_sync.py unchanged."""
+
 import json
 from pathlib import Path
 from types import SimpleNamespace
@@ -46,33 +46,33 @@ def download(env, chosen):
     return counts
 
 
-# ---- classification (regression 5) ----
+
 @pytest.mark.parametrize("fname,mod,sec,expect", [
     ("Workshop 3.pdf", "Resource", "Week 3", "Workshops"),
     ("00 intro.pdf", "x", "y", "Lectures"),
     ("notes.pdf", "Past Exam Papers", "Revision", "Exams"),
-    ("lecture 2 slides.pdf", "x", "Workshop section", "Lectures"),     # file name beats section name
+    ("lecture 2 slides.pdf", "x", "Workshop section", "Lectures"),
     ("misc.pdf", "Misc", "Misc", "Other"),
     ("Module Handbook.pdf", "x", "y", "."),
-    ("labs.pdf", "x", "y", "Workshops"),                               # plural
-    ("tabulation.pdf", "x", "y", "Other"),                             # 'lab' inside a word must not match
+    ("labs.pdf", "x", "y", "Workshops"),
+    ("tabulation.pdf", "x", "y", "Other"),
 ])
 def test_classify(fname, mod, sec, expect):
     assert ms.classify(ms.DEFAULT_CATEGORIES, fname, mod, sec) == expect
 
 
-# ---- duplicates / moves (regression 3, 4) ----
+
 def test_find_duplicate_priority(tmp_path):
     a, b, c = tmp_path / "a" / "Same Stem.pdf", tmp_path / "b" / "other name.pdf", tmp_path / "c" / "wanted.pdf"
     for p, n in ((a, 100), (b, 20000), (c, 5)):
         p.parent.mkdir()
         p.write_bytes(b"x" * n)
     idx = {100: [a], 20000: [b], 5: [c]}
-    assert ms.find_duplicate(idx, set(), "same_stem.pdf", 100) == a                    # same stem + size
-    assert ms.find_duplicate(idx, set(), "WANTED.PDF", 999) == c                       # same filename any size
-    assert ms.find_duplicate(idx, set(), "new.pdf", 20000) == b                        # same size, big enough
-    assert ms.find_duplicate(idx, set(), "new.pdf", 100) is None                       # small same-size is not enough
-    assert ms.find_duplicate(idx, {str(a)}, "same_stem.pdf", 100) is None              # already claimed
+    assert ms.find_duplicate(idx, set(), "same_stem.pdf", 100) == a
+    assert ms.find_duplicate(idx, set(), "WANTED.PDF", 999) == c
+    assert ms.find_duplicate(idx, set(), "new.pdf", 20000) == b
+    assert ms.find_duplicate(idx, set(), "new.pdf", 100) is None
+    assert ms.find_duplicate(idx, {str(a)}, "same_stem.pdf", 100) is None
 
 
 def test_week_dir_reuses_existing(tmp_path):
@@ -87,7 +87,7 @@ def test_match_folder_by_module_code(tmp_path):
     assert ms.match_folder({"shortname": "LZSCC.999", "fullname": "x"}, [f]) is None
 
 
-# ---- scan / download flow (regression 1, 2, 3, 4, 6) ----
+
 def test_new_files_are_pending_at_their_future_folder_and_nothing_downloads(env):
     env.mock.add_file(7, 1, 100, "Workshop 1.pdf", PDF)
     env.mock.add_file(7, 1, 101, "01 Intro.pdf", PDF + b"y")
@@ -113,7 +113,7 @@ def test_only_ticked_files_download_and_unticked_stay_pending(env):
 
 def test_existing_file_is_matched_not_new(env):
     (env.folder / "Misc").mkdir()
-    (env.folder / "Misc" / "my copy of intro.pdf").write_bytes(PDF)       # same size >= 10 KB, different name
+    (env.folder / "Misc" / "my copy of intro.pdf").write_bytes(PDF)
     env.mock.add_file(7, 1, 101, "01 Intro.pdf", PDF)
     groups, adopted, *_ = scan(env)
     assert adopted == 1 and not groups
@@ -162,7 +162,7 @@ def test_week_folder_created_at_threshold_and_existing_reused(env):
         env.mock.add_file(7, 2, 100 + i, f"Workshop 2 part {i}.pdf", PDF + bytes([i]))
     groups, *_ = scan(env)
     assert all(e["dest"].parent == env.folder / "Workshops" / "Week 02" for g in groups for e in g["entries"])
-    # an existing week_02 folder is used immediately, even for a single new file
+
     (env.folder / "Lectures" / "week_03").mkdir(parents=True)
     env.mock.add_file(7, 3, 200, "Lecture 3.pdf", PDF + b"L")
     groups, *_ = scan(env)
@@ -207,3 +207,25 @@ def test_generated_readme_never_overwrites_edited_one(env):
     readme.write_text("my own tree")
     assert ms.write_structure_readme(env.root, ms.DEFAULT_CATEGORIES, ms.DEFAULT_WEEK_RULE, {}) is False
     assert readme.read_text() == "my own tree"
+
+
+def test_failed_download_removes_partial_temporary_file(tmp_path):
+    folder = tmp_path / "module"
+    folder.mkdir()
+    entry = {
+        "folder": folder,
+        "ct": {"fileurl": "https://example.invalid/file"},
+        "prev": None,
+        "dest": folder / "file.pdf",
+        "_groups": [{"folder": folder, "index": {}}],
+        "section": 1,
+    }
+
+    class FailedDownload:
+        def download(self, url, path):
+            path.write_bytes(b"partial")
+            raise OSError("interrupted")
+
+    ms._download_one(FailedDownload(), entry, {}, {"new": 0, "upd": 0, "same": 0})
+
+    assert not list(folder.glob(".moodle_download.*.tmp"))

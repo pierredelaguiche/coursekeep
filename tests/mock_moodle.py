@@ -1,4 +1,4 @@
-"""A tiny stand-in for the Moodle web service (stdlib only). Synthetic data only: no real names, dates or tokens."""
+
 import json
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -10,8 +10,8 @@ TOKEN = "testtoken"
 class MockMoodle:
     def __init__(self):
         self.courses = [{"id": 7, "fullname": "LZSCC.999 Test Module", "shortname": "LZSCC.999"}]
-        self.sections = {7: []}          # courseid -> moodle section list
-        self.blobs = {}                  # url path -> bytes
+        self.sections = {7: []}
+        self.blobs = {}
         self.calls = []
         self.srv = None
 

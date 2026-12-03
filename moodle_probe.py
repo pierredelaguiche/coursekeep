@@ -1,21 +1,13 @@
 #!/usr/bin/env python3
-"""
-moodle_probe.py - find out what your Moodle token can do (read-only).
 
-Run:  python3 moodle_sync.py --probe
-It calls a list of read-only web service functions, records which work, how many items they return and what FIELDS
-those items have (never the values), and writes moodle_probe_report.json next to the script. The report holds no
-token, no names, no dates, no file contents: only function names, counts, error codes and field names, so it is safe
-to paste into a chat. Nothing is created, changed or submitted.
-"""
 import json
 import time
 from pathlib import Path
 
 REPORT = Path(__file__).resolve().parent / "moodle_probe_report.json"
 
-# Functions the planned features would use. Only their presence in the site's function list is checked, never called
-# (they write data), so the report can say whether a feature such as "submit from the app" is even possible.
+
+
 WRITE_FUNCTIONS = [
     "mod_assign_save_submission", "mod_assign_submit_for_grading", "core_files_upload",
     "core_calendar_create_calendar_events", "core_calendar_get_calendar_export_token",
@@ -24,7 +16,7 @@ WRITE_FUNCTIONS = [
 
 
 def shape(v, depth=4):
-    """Field names and types only, never values."""
+
     if isinstance(v, dict):
         if depth == 0:
             return "object"
@@ -46,7 +38,7 @@ def count(v):
 
 
 def attempt(m, available, fn, **params):
-    """One probe: returns a result dict (never raises)."""
+
     res = {"function": fn}
     if available is not None and fn not in available:
         res.update(status="not_enabled", note="not in this token's function list")
@@ -54,7 +46,7 @@ def attempt(m, available, fn, **params):
     t0 = time.time()
     try:
         out = m.call(fn, **params)
-    except Exception as e:                                   # access denied, bad params, network ...
+    except Exception as e:
         msg = str(e)
         res.update(status="error", error=msg.split(" - ")[0].split(": ", 1)[-1][:60], detail=msg[:160])
         return res, None

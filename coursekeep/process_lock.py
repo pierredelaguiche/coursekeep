@@ -7,7 +7,7 @@ from pathlib import Path
 
 
 @contextlib.contextmanager
-def process_lock(home: Path, name: str = "moodle-tool.lock", timeout: float = 120.0):
+def process_lock(home: Path, name: str = "coursekeep.lock", timeout: float = 120.0):
     home = Path(home)
     home.mkdir(parents=True, exist_ok=True)
     path = home / name

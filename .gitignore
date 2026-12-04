@@ -12,3 +12,4 @@ build/
 dist/
 .venv/
 moodle-tool.lock
+coursekeep.lock

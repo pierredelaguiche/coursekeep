@@ -21,7 +21,7 @@ def test_help_describes_the_cli_and_excludes_retired_features():
 
 
 def test_output_is_plain_when_piped_or_no_color(monkeypatch, capsys):
-    from moodle_tool import ui
+    from coursekeep import ui
     monkeypatch.setenv("NO_COLOR", "1")
     assert ui.paint("x", "red") == "x"
     ui.intro("9.9")
@@ -32,7 +32,7 @@ def test_output_is_plain_when_piped_or_no_color(monkeypatch, capsys):
     bar.step()
     bar.close()
     out = capsys.readouterr().out
-    assert "\033" not in out and "moodle-tool 9.9" in out
+    assert "\033" not in out and "coursekeep 9.9" in out
     assert "3 new" in out and "up to date" in out and "+ saved   a.pdf" in out
 
 

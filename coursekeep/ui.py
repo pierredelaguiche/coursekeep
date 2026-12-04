@@ -40,8 +40,8 @@ def note(text):
 
 
 def intro(version):
-    word = "moodle-tool"
-    if not live() or os.environ.get("MOODLE_TOOL_QUIET"):
+    word = "coursekeep"
+    if not live() or (os.environ.get("COURSEKEEP_QUIET") or os.environ.get("MOODLE_TOOL_QUIET")):
         print(f"{word} {version}")
         return
     palette = ("dim", "cyan", "blue", "magenta")

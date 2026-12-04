@@ -209,6 +209,12 @@ def test_generated_readme_never_overwrites_edited_one(env):
     assert readme.read_text() == "my own tree"
 
 
+def test_readme_from_before_the_rename_is_still_updated(env):
+    (env.root / "README.md").write_text(ms.OLD_MARKS[1] + "\n# old\n")
+    assert ms.write_structure_readme(env.root, ms.DEFAULT_CATEGORIES, ms.DEFAULT_WEEK_RULE, {}) is not False
+    assert (env.root / "README.md").read_text().startswith(ms.README_MARK)
+
+
 def test_failed_download_removes_partial_temporary_file(tmp_path):
     folder = tmp_path / "module"
     folder.mkdir()

@@ -1,11 +1,12 @@
 [project]
-name = "moodle-tool"
-version = "0.2.0"
+name = "coursekeep"
+version = "0.3.0"
 description = "Choose Moodle course files to download and track."
 requires-python = ">=3.9"
 dependencies = []
 
 [project.scripts]
+coursekeep = "moodle_sync:main"
 moodle-tool = "moodle_sync:main"
 
 [project.optional-dependencies]
@@ -17,7 +18,7 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
 py-modules = ["moodle_sync", "moodle_probe"]
-packages = ["moodle_tool"]
+packages = ["coursekeep"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

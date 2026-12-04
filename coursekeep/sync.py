@@ -1,5 +1,3 @@
-#!/usr/bin/env python3
-
 import argparse
 import json
 import os
@@ -12,16 +10,27 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-from coursekeep import __version__, ui
-from coursekeep.process_lock import process_lock
+from . import __version__, ui
+from .process_lock import process_lock
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parent.parent
 USER_HOME = Path.home() / ".config" / ("moodle-tool" if (Path.home() / ".config" / "moodle-tool").is_dir() and not (Path.home() / ".config" / "coursekeep").exists() else "coursekeep")
 SOURCE_HOME = HERE if (HERE / "pyproject.toml").exists() else USER_HOME
 TOOL_HOME = Path(os.environ.get("COURSEKEEP_HOME") or os.environ.get("MOODLE_TOOL_HOME") or SOURCE_HOME).expanduser()
-CONFIG_PATH = TOOL_HOME / "moodle_sync.config.json"
-TOKEN_PATH = TOOL_HOME / ".moodle_token"
-STATE_PATH = TOOL_HOME / ".moodle_sync_state.json"
+CONFIG_PATH = TOOL_HOME / "coursekeep.config.json"
+TOKEN_PATH = TOOL_HOME / ".coursekeep_token"
+STATE_PATH = TOOL_HOME / ".coursekeep_state.json"
+REPORT_PATH = TOOL_HOME / "coursekeep_probe_report.json"
+OLD_NAMES = {"moodle_sync.config.json": CONFIG_PATH, ".moodle_token": TOKEN_PATH, ".moodle_sync_state.json": STATE_PATH,
+             "moodle_probe_report.json": REPORT_PATH}
+
+
+def migrate_names(home=None):
+    home = Path(home) if home else TOOL_HOME
+    for old, new in OLD_NAMES.items():
+        src, dst = home / old, home / new.name
+        if src.is_file() and not dst.exists():
+            os.replace(src, dst)
 
 
 DEFAULT_CATEGORIES = {
@@ -592,7 +601,7 @@ def _download_one(m, e, state, counts, say=print):
             pre = f"{e['section']:02d} " if n == 1 else f"{e['section']:02d}-{n} "
             dest = dest.parent / (pre + fname)
     rel = dest.relative_to(folder)
-    tmp = folder / f".moodle_download.{os.getpid()}.tmp"
+    tmp = folder / f".coursekeep_download.{os.getpid()}.tmp"
     try:
         m.download(ct["fileurl"], tmp)
     except Exception as ex:
@@ -731,12 +740,13 @@ def main():
     ap.add_argument("--site", metavar="URL", help="set the Moodle address")
     ap.add_argument("--get-token", action="store_true", help="obtain a token via the browser login flow and save it")
     ap.add_argument("--copy", action="store_true", help="copy the sign-in link to the clipboard when supported")
-    ap.add_argument("--probe", action="store_true", help="read-only check of what your Moodle token can do; writes moodle_probe_report.json")
+    ap.add_argument("--probe", action="store_true", help="read-only check of what your Moodle token can do; writes coursekeep_probe_report.json")
     ap.add_argument("--list-courses", action="store_true", help="show enrolled courses and their folder match, then exit")
     ap.add_argument("--dry-run", "--list", action="store_true", help="just print the pending files; change nothing")
     ap.add_argument("--all", action="store_true", help="no picker: download everything pending (for scripts)")
     ap.add_argument("--course", help="only look at courses whose name contains this text")
     args = ap.parse_args()
+    migrate_names()
 
     interactive = sys.stdin.isatty()
     cfg = base_config()
@@ -772,8 +782,9 @@ def main():
     folders = [p for p in root.iterdir() if p.is_dir() and not p.name.startswith((".", "_"))]
 
     if args.probe:
-        import moodle_probe
-        return moodle_probe.run(m, courses)
+        from . import probe
+        probe.REPORT = REPORT_PATH
+        return probe.run(m, courses)
 
     if args.list_courses:
         for c in sorted(courses, key=lambda c: c["fullname"]):
@@ -827,6 +838,3 @@ def main():
     left = pending - len(chosen)
     ui.ok(f"{counts['new']} saved · {counts['upd']} updated · {counts['same']} already had" + (f" · {left} still pending" if left else ""))
 
-
-if __name__ == "__main__":
-    main()

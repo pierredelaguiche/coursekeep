@@ -17,7 +17,8 @@ coursekeep 0.3.0
 
 **Renamed from moodle-tool (0.3.0).** The command is `coursekeep`; `moodle-tool` still works. `COURSEKEEP_HOME` and
 `COURSEKEEP_QUIET` replace the `MOODLE_TOOL_*` names, which are still read. An existing `~/.config/moodle-tool` folder and an
-overview README written by moodle-tool keep being used. If you installed with pipx: `pipx uninstall moodle-tool`, then
+overview README written by moodle-tool keep being used. Its files (`moodle_sync.config.json`, `.moodle_token`,
+`.moodle_sync_state.json`) are renamed to the new names on the first run. If you installed with pipx: `pipx uninstall moodle-tool`, then
 `pipx install -e .` again.
 
 ## Setup
@@ -35,7 +36,7 @@ Courses without a matching folder are skipped. Running `coursekeep` before setup
 | `coursekeep config` | Show the current settings |
 | `coursekeep --list-courses` | Check which course matched which folder |
 
-Without installing, `python3 moodle_sync.py` works the same. The sign-in token is saved privately; treat it like a password.
+Without installing, `python3 -m coursekeep` in this folder works the same. The sign-in token is saved privately; treat it like a password.
 
 ## Use
 | Command | Does |
@@ -44,7 +45,7 @@ Without installing, `python3 moodle_sync.py` works the same. The sign-in token i
 | `coursekeep --dry-run` | List pending files; change nothing |
 | `coursekeep --all` | Download everything pending, no picker (for scripts) |
 | `coursekeep --course Deep` | Only courses whose name contains the text |
-| `coursekeep --probe` | Read-only check of what the token can do (`moodle_probe_report.json`) |
+| `coursekeep --probe` | Read-only check of what the token can do (`coursekeep_probe_report.json`) |
 
 Unselected files stay pending. `NO_COLOR` turns off colour; `COURSEKEEP_QUIET` skips the intro animation. Output is plain
 when not attached to a terminal.
@@ -80,7 +81,7 @@ same size above 10 KB. Copies are marked matched and not downloaded. Files you m
 same-size files are compared by hash after download. A file posted twice on Moodle is saved once.
 
 ## Files it keeps
-`moodle_sync.config.json`, `.moodle_token` and `.moodle_sync_state.json`, all git-ignored, in the project folder (or
+`coursekeep.config.json`, `.coursekeep_token` and `.coursekeep_state.json`, all git-ignored, in the project folder (or
 `~/.config/coursekeep` for a regular, non-editable install). `COURSEKEEP_HOME` overrides that; `MOODLE_TOKEN` can replace the token file. Deleting the state makes the tool rediscover
 local matches. It is separate from Studyhall's database.
 

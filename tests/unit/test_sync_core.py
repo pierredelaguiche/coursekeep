@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 import pytest
 
-import moodle_sync as ms
+from coursekeep import sync as ms
 from mock_moodle import TOKEN, MockMoodle
 
 PDF = b"%PDF-1.4 " + b"x" * 20000
@@ -215,6 +215,15 @@ def test_readme_from_before_the_rename_is_still_updated(env):
     assert (env.root / "README.md").read_text().startswith(ms.README_MARK)
 
 
+def test_old_file_names_are_renamed_once(tmp_path):
+    (tmp_path / "moodle_sync.config.json").write_text("{}")
+    (tmp_path / ".moodle_sync_state.json").write_text("{}")
+    (tmp_path / ".coursekeep_state.json").write_text('{"new": 1}')
+    ms.migrate_names(tmp_path)
+    assert (tmp_path / "coursekeep.config.json").exists() and not (tmp_path / "moodle_sync.config.json").exists()
+    assert (tmp_path / ".coursekeep_state.json").read_text() == '{"new": 1}' and (tmp_path / ".moodle_sync_state.json").exists()
+
+
 def test_failed_download_removes_partial_temporary_file(tmp_path):
     folder = tmp_path / "module"
     folder.mkdir()
@@ -234,4 +243,4 @@ def test_failed_download_removes_partial_temporary_file(tmp_path):
 
     ms._download_one(FailedDownload(), entry, {}, {"new": 0, "upd": 0, "same": 0})
 
-    assert not list(folder.glob(".moodle_download.*.tmp"))
+    assert not list(folder.glob(".coursekeep_download.*.tmp"))

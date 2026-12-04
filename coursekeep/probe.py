@@ -1,10 +1,8 @@
-#!/usr/bin/env python3
-
 import json
 import time
 from pathlib import Path
 
-REPORT = Path(__file__).resolve().parent / "moodle_probe_report.json"
+REPORT = Path.cwd() / "coursekeep_probe_report.json"
 
 
 

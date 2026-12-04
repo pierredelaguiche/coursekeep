@@ -8,7 +8,7 @@ from pathlib import Path
 def test_help_describes_the_cli_and_excludes_retired_features():
     here = Path(__file__).resolve().parents[2]
     out = subprocess.run(
-        [sys.executable, str(here / "moodle_sync.py"), "--help"],
+        [sys.executable, "-m", "coursekeep", "--help"],
         cwd=str(here),
         capture_output=True,
         text=True,
@@ -37,7 +37,7 @@ def test_output_is_plain_when_piped_or_no_color(monkeypatch, capsys):
 
 
 def test_course_rows_count_files_on_disk_and_pending(tmp_path):
-    import moodle_sync as ms
+    from coursekeep import sync as ms
     folder = tmp_path / "LZSCC.323 Deep Learning"
     state = {"7:1:/a.pdf": {"path": "x"}, "7:2:/b.pdf": {"path": "y", "status": "pending"}, "8:1:/c.pdf": {"path": "z"}}
     rows = ms.course_rows(state, {"7": folder}, [{"folder": folder, "entries": [1]}])
@@ -46,10 +46,10 @@ def test_course_rows_count_files_on_disk_and_pending(tmp_path):
 
 def test_setup_asks_for_moodle_and_folder_and_saves_them(tmp_path, monkeypatch):
     import json
-    import moodle_sync as ms
+    from coursekeep import sync as ms
     monkeypatch.setenv("NO_COLOR", "1")
-    monkeypatch.setattr(ms, "CONFIG_PATH", tmp_path / "home" / "moodle_sync.config.json")
-    monkeypatch.setattr(ms, "TOKEN_PATH", tmp_path / "home" / ".moodle_token")
+    monkeypatch.setattr(ms, "CONFIG_PATH", tmp_path / "home" / "coursekeep.config.json")
+    monkeypatch.setattr(ms, "TOKEN_PATH", tmp_path / "home" / ".coursekeep_token")
     (tmp_path / "home").mkdir()
     ms.TOKEN_PATH.write_text("t\n")
     answers = iter(["moodle.example.ac.uk", str(tmp_path / "Uni"), "y", "n"])

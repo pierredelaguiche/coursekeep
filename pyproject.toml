@@ -6,8 +6,8 @@ requires-python = ">=3.9"
 dependencies = []
 
 [project.scripts]
-coursekeep = "moodle_sync:main"
-moodle-tool = "moodle_sync:main"
+coursekeep = "coursekeep.sync:main"
+moodle-tool = "coursekeep.sync:main"
 
 [project.optional-dependencies]
 test = ["pytest"]
@@ -17,7 +17,6 @@ requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
-py-modules = ["moodle_sync", "moodle_probe"]
 packages = ["coursekeep"]
 
 [tool.pytest.ini_options]
